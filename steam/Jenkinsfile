@@ -1,15 +1,41 @@
 pipeline {
     agent any
 
+    parameters {
+        booleanParam(name: 'PROBA_BLEDU', defaultValue: false, description: 'Włącz symulację błędu pobierania nowości')
+    }
+
     stages {
-        stage('Gracze online') {
+        stage('Nowosci') {
             steps {
-                powershell script: './steam/gracze.ps1'
+                powershell '''
+                    $ErrorActionPreference = 'Stop'
+                    
+                    # Pobieramy wartość parametru Jenkinsa do zmiennej środowiskowej PowerShell
+                    $env:PROBA_BLEDU = "${params.PROBA_BLEDU}"
+                    
+                    # W Jenkinsie w blokach powershell funkcję warnError deklarujemy lub korzystamy z catch, 
+                    # albo standardowego podejścia Jenkinsa (np. catchError). 
+                    # Jeśli masz zdefiniowaną funkcję warnError w swoich skryptach, upewnij się, że jest dostępna.
+                    # Poniżej używamy standardowego podejścia z try/catch, które jest bezpieczniejsze:
+                    
+                    try {
+                        if ($env:PROBA_BLEDU -eq 'True') {
+                            throw "Proba bledu pobierania nowosci."
+                        } else {
+                            ./steam/nowosci.ps1
+                        }
+                    } catch {
+                        Write-Warning "Nie udalo sie pobrac nowosci: $($_.Exception.Message)"
+                        # Jeśli chcesz, aby krok mimo błędu szedł dalej, nie rzucaj wyjątku ponownie.
+                    }
+                '''
             }
         }
-        stage('Nowosci od tworcow') {
+
+        stage('Gracze online') {
             steps {
-                powershell script: './steam/nowosci.ps1'
+                powershell './steam/gracze.ps1'
             }
         }
     }
