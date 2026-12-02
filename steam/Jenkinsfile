@@ -11,23 +11,20 @@ pipeline {
                 powershell '''
                     $ErrorActionPreference = 'Stop'
                     
-                    # Pobieramy wartość parametru Jenkinsa do zmiennej środowiskowej PowerShell
-                    $env:PROBA_BLEDU = "${params.PROBA_BLEDU}"
-                    
-                    # W Jenkinsie w blokach powershell funkcję warnError deklarujemy lub korzystamy z catch, 
-                    # albo standardowego podejścia Jenkinsa (np. catchError). 
-                    # Jeśli masz zdefiniowaną funkcję warnError w swoich skryptach, upewnij się, że jest dostępna.
-                    # Poniżej używamy standardowego podejścia z try/catch, które jest bezpieczniejsze:
+                    # W Jenkinsie parametry typu boolean są dostępne jako zmienne środowiskowe o nazwie parametru
+                    Write-Host "Wartosc PROBA_BLEDU: $env:PROBA_BLEDU"
                     
                     try {
-                        if ($env:PROBA_BLEDU -eq 'True') {
+                        # PowerShell traktuje zmienną środowiskową jako string 'True' lub 'False'
+                        if ($env:PROBA_BLEDU -eq 'true' -or $env:PROBA_BLEDU -eq 'True') {
                             throw "Proba bledu pobierania nowosci."
                         } else {
                             ./steam/nowosci.ps1
                         }
                     } catch {
                         Write-Warning "Nie udalo sie pobrac nowosci: $($_.Exception.Message)"
-                        # Jeśli chcesz, aby krok mimo błędu szedł dalej, nie rzucaj wyjątku ponownie.
+                        # Jeśli chcesz, aby build szedł dalej pomimo błędu, 
+                        # ten catch po prostu loguje ostrzeżenie i nie robi 'throw'.
                     }
                 '''
             }
